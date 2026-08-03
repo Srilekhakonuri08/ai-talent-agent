@@ -11,13 +11,7 @@
     "experience": 2,
     "summary": "Frontend developer focused on UI and responsive design"
   },
-  {
-    "name": "Vasu",
-    "skills": ["Python", "Django", "PostgreSQL"],
-    "experience": 5,
-    "summary": "Backend developer with Django and database expertise"
-  },
-  {
+    {
     "name": "Lekha",
     "skills": ["Python", "Django", "PostgreSQL"],
     "experience": 2,

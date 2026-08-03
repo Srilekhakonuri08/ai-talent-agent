@@ -101,7 +101,6 @@ def find_candidates(data: dict):
             set(candidate.get("skills", [])) & set(jd_skills)
         )
 
-        # reasoning logic
         if "React" in matched_skills and "Node.js" in matched_skills:
             reason = "Strong full-stack developer (React + Node.js)"
         elif "Python" in matched_skills and "Django" in matched_skills:
@@ -111,6 +110,15 @@ def find_candidates(data: dict):
         else:
             reason = "Partial match"
 
+        if score >= 85:
+            status = "Highly Interested"
+        elif score >= 70:
+            status = "Interested"
+        elif score >= 50:
+            status = "Under Review"
+        else:
+            status = "Rejected"
+
         results.append({
             "name": candidate.get("name", "Unknown"),
             "matchScore": score,
@@ -118,12 +126,10 @@ def find_candidates(data: dict):
             "reason": reason,
             "interestScore": round(score * 0.9, 2),
             "finalScore": round(score * 0.95, 2),
-            "response": "Interested" if score > 70 else "Pending"
+            "response": status
         })
 
     return sorted(results, key=lambda x: x["matchScore"], reverse=True)
-
-
 # -----------------------------
 # AI ENGAGEMENT API
 # -----------------------------
