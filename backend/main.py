@@ -5,6 +5,7 @@ import re
 import os
 from sentence_transformers import SentenceTransformer, util
 
+
 app = FastAPI()
 
 # -----------------------------

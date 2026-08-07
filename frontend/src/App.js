@@ -1,91 +1,198 @@
 import React, { useState } from "react";
 import "./App.css";
 
+const API_URL = "http://localhost:8000";
+
 function App() {
   const [inputText, setInputText] = useState("");
   const [results, setResults] = useState([]);
+  const [smartResults, setSmartResults] = useState(null);
+
   const [loading, setLoading] = useState(false);
+  const [smartLoading, setSmartLoading] = useState(false);
+
   const [error, setError] = useState("");
+  const [smartError, setSmartError] = useState("");
 
   const [minScore, setMinScore] = useState(0);
   const [onlyInterested, setOnlyInterested] = useState(false);
   const [sortOrder, setSortOrder] = useState("desc");
 
   const [selectedCandidate, setSelectedCandidate] = useState(null);
-
-  // 🔥 NEW: engagement response
   const [engagement, setEngagement] = useState(null);
+  const [engageLoading, setEngageLoading] = useState(false);
 
+  // -----------------------------
+  // FIND CANDIDATES
+  // -----------------------------
   const findCandidates = async () => {
     if (!inputText.trim()) {
-      setError("Please enter a job description");
+      setError("Please enter a job description.");
       return;
     }
 
     setLoading(true);
     setError("");
+    setSmartResults(null);
 
     try {
-      const response = await fetch("http://localhost:8000/find-candidates", {
+      const response = await fetch(`${API_URL}/find-candidates`, {
         method: "POST",
         headers: {
-          "Content-Type": "application/json"
+          "Content-Type": "application/json",
         },
-        body: JSON.stringify({ query: inputText })
+        body: JSON.stringify({
+          query: inputText,
+        }),
       });
 
+      if (!response.ok) {
+        throw new Error("Backend request failed");
+      }
+
       const data = await response.json();
+
       setResults(Array.isArray(data) ? data : []);
     } catch (err) {
       console.error(err);
-      setError("Failed to fetch candidates. Check backend.");
+      setError("Failed to fetch candidates. Please make sure the backend is running.");
     } finally {
       setLoading(false);
     }
   };
 
-  const engageCandidate = async (candidate) => {
+  // -----------------------------
+  // SMART MATCH
+  // -----------------------------
+  const smartMatch = async () => {
+    if (!inputText.trim()) {
+      setSmartError("Please enter a job description.");
+      return;
+    }
+
+    setSmartLoading(true);
+    setSmartError("");
+    setSmartResults(null);
+
     try {
-      const res = await fetch("http://localhost:8000/engage-candidate", {
+      const response = await fetch(`${API_URL}/smart-match`, {
         method: "POST",
         headers: {
-          "Content-Type": "application/json"
+          "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          name: candidate.name,
-          jd_text: inputText
-        })
+          jd_text: inputText,
+        }),
       });
 
-      const data = await res.json();
-      setEngagement(data);
+      if (!response.ok) {
+        throw new Error("Smart Match request failed");
+      }
+
+      const data = await response.json();
+
+      setSmartResults(data);
     } catch (err) {
       console.error(err);
+      setSmartError(
+        "Smart Match failed. Please make sure the backend is running."
+      );
+    } finally {
+      setSmartLoading(false);
     }
   };
 
-  const handleEnter = (e) => {
-    if (e.key === "Enter") {
-      findCandidates();
-    }
-  };
+  // -----------------------------
+  // ENGAGE CANDIDATE
+  // -----------------------------
+  const engageCandidate = async (candidate) => {
+  setEngageLoading(true);
+  setEngagement(null);
 
+  try {
+    console.log("Candidate:", candidate);
+    console.log("Candidate name:", candidate.name);
+    console.log("Job description:", inputText);
+
+    const response = await fetch(`${API_URL}/engage-candidate`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        name: candidate.name,
+        jd_text: inputText,
+      }),
+    });
+
+    const data = await response.json();
+
+    console.log("Response status:", response.status);
+    console.log("Backend response:", data);
+
+    if (!response.ok) {
+      throw new Error(
+        data.detail || data.error || "Engagement request failed"
+      );
+    }
+
+    if (data.error) {
+      throw new Error(data.error);
+    }
+
+    setEngagement(data);
+
+  } catch (err) {
+    console.error("Engage Candidate Error:", err);
+
+    setEngagement({
+      error: err.message || "Unable to engage candidate",
+    });
+
+  } finally {
+    setEngageLoading(false);
+  }
+};
+
+  // -----------------------------
+  // RESET
+  // -----------------------------
   const resetFilters = () => {
     setMinScore(0);
     setOnlyInterested(false);
     setSortOrder("desc");
   };
 
-  const getColor = (score = 0) => {
-    if (score >= 80) return "#22c55e";
-    if (score >= 60) return "#f59e0b";
-    return "#ef4444";
+  const clearAll = () => {
+    setInputText("");
+    setResults([]);
+    setSmartResults(null);
+    setError("");
+    setSmartError("");
+    setSelectedCandidate(null);
+    setEngagement(null);
+    resetFilters();
   };
 
-  const filteredResults = results
-    .filter((c) => (c.matchScore ?? 0) >= minScore)
-    .filter((c) =>
-      onlyInterested ? c.response === "Interested" : true
+  // -----------------------------
+  // SCORE COLOR
+  // -----------------------------
+  const getColor = (score = 0) => {
+    if (score >= 80) return "#16a34a";
+    if (score >= 60) return "#f59e0b";
+    return "#dc2626";
+  };
+
+  // -----------------------------
+  // FILTER + SORT
+  // -----------------------------
+  const filteredResults = [...results]
+    .filter((candidate) => (candidate.matchScore ?? 0) >= minScore)
+    .filter((candidate) =>
+      onlyInterested
+        ? candidate.response === "Interested" ||
+          candidate.response === "Highly Interested"
+        : true
     )
     .sort((a, b) =>
       sortOrder === "desc"
@@ -94,202 +201,382 @@ function App() {
     );
 
   return (
-    <div style={{ padding: "30px", fontFamily: "Arial" }}>
-      <h1>AI Talent Scouting Agent </h1>
+    <div className="app-container">
+      {/* HEADER */}
+      <header className="header">
+        <h1> AI Talent Scouting Agent</h1>
+        <p>
+          AI-powered candidate matching, ranking and engagement assistant
+        </p>
+      </header>
 
-      <textarea
-        rows="5"
-        cols="60"
-        placeholder="Enter job description..."
-        value={inputText}
-        onChange={(e) => setInputText(e.target.value)}
-        onKeyDown={handleEnter}
-      />
+      {/* JOB DESCRIPTION */}
+      <section className="input-section">
+        <h2>Job Description</h2>
 
-      <br /><br />
+        <textarea
+          rows="6"
+          placeholder="Example: Looking for a React and Node.js developer with 2 years experience..."
+          value={inputText}
+          onChange={(e) => setInputText(e.target.value)}
+        />
 
-      <button onClick={findCandidates} disabled={loading}>
-        {loading ? "Searching..." : "Find Candidates"}
-      </button>
+        <div className="action-buttons">
+          <button
+            className="primary-button"
+            onClick={findCandidates}
+            disabled={loading}
+          >
+            {loading ? " Searching..." : " Find Candidates"}
+          </button>
 
-      {error && <p style={{ color: "red" }}>{error}</p>}
+          <button
+            className="smart-button"
+            onClick={smartMatch}
+            disabled={smartLoading}
+          >
+            {smartLoading ? " Analyzing..." : " Smart Match"}
+          </button>
+
+          <button className="reset-button" onClick={clearAll}>
+            Clear
+          </button>
+        </div>
+
+        {error && <p className="error-message">{error}</p>}
+        {smartError && <p className="error-message">{smartError}</p>}
+      </section>
+
+      {/* SMART MATCH RESULTS */}
+      {smartResults && (
+        <section className="smart-section">
+          <h2> Smart Match Analysis</h2>
+
+          <div className="parsed-jd">
+            <h3>Parsed Job Description</h3>
+
+            <p>
+              <strong>Experience:</strong>{" "}
+              {smartResults.parsed_jd?.experience ?? 0} years
+            </p>
+
+            <p>
+              <strong>Skills:</strong>{" "}
+              {smartResults.parsed_jd?.skills?.length > 0
+                ? smartResults.parsed_jd.skills.join(", ")
+                : "No specific skills detected"}
+            </p>
+          </div>
+
+          <h3>Smart Match Candidates</h3>
+
+          <div className="smart-results">
+            {smartResults.candidates?.map((candidate, index) => (
+              <div className="smart-card" key={index}>
+                <div className="rank">
+                  #{index + 1}
+                </div>
+
+                <div>
+                  <h3>{candidate.name}</h3>
+
+                  <p>
+                    <strong>Match Score:</strong>{" "}
+                    <span
+                      style={{
+                        color: getColor(candidate.match_score),
+                        fontWeight: "bold",
+                      }}
+                    >
+                      {candidate.match_score}
+                    </span>
+                  </p>
+
+                  <p>
+                    <strong>Matched Skills:</strong>{" "}
+                    {candidate.matched_skills?.length > 0
+                      ? candidate.matched_skills.join(", ")
+                      : "None"}
+                  </p>
+
+                  <p>
+                    <strong>Summary:</strong>{" "}
+                    {candidate.summary || "No summary available"}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* FILTERS */}
-      <div style={{ marginTop: "20px" }}>
-        <h3>Filters & Sorting</h3>
+      {results.length > 0 && (
+        <section className="filters-section">
+          <h2> Filters & Sorting</h2>
 
-        <label>
-          Min Score: <b>{minScore}</b>
-          <input
-            type="range"
-            min="0"
-            max="100"
-            value={minScore}
-            onChange={(e) => setMinScore(Number(e.target.value))}
-          />
-        </label>
+          <div className="filter-row">
+            <label>
+              Min Score: <strong>{minScore}</strong>
+            </label>
 
-        <br />
+            <input
+              type="range"
+              min="0"
+              max="100"
+              value={minScore}
+              onChange={(e) => setMinScore(Number(e.target.value))}
+            />
 
-        <label>
-          <input
-            type="checkbox"
-            checked={onlyInterested}
-            onChange={(e) => setOnlyInterested(e.target.checked)}
-          />
-          Show only Interested
-        </label>
+            <label className="checkbox-label">
+              <input
+                type="checkbox"
+                checked={onlyInterested}
+                onChange={(e) => setOnlyInterested(e.target.checked)}
+              />
+              Show Interested Candidates Only
+            </label>
 
-        <br />
+            <label>
+              Sort:
+              <select
+                value={sortOrder}
+                onChange={(e) => setSortOrder(e.target.value)}
+              >
+                <option value="desc">High → Low</option>
+                <option value="asc">Low → High</option>
+              </select>
+            </label>
 
-        <label>
-          Sort:
-          <select
-            value={sortOrder}
-            onChange={(e) => setSortOrder(e.target.value)}
-          >
-            <option value="desc">High → Low</option>
-            <option value="asc">Low → High</option>
-          </select>
-        </label>
+            <button className="small-button" onClick={resetFilters}>
+              Reset Filters
+            </button>
+          </div>
+        </section>
+      )}
 
-        <br /><br />
+      {/* FIND CANDIDATE RESULTS */}
+      {results.length > 0 && (
+        <section className="results-section">
+          <div className="results-header">
+            <h2>👥 Candidate Results</h2>
+            <span>{filteredResults.length} candidates</span>
+          </div>
 
-        <button onClick={resetFilters}>Reset Filters</button>
-      </div>
+          <div className="candidate-grid">
+            {filteredResults.map((candidate, index) => (
+              <div
+                className="candidate-card"
+                key={index}
+                onClick={() => {
+                  setSelectedCandidate(candidate);
+                  setEngagement(null);
+                }}
+              >
+                {index === 0 && sortOrder === "desc" && (
+                  <div className="top-candidate">
+                    ⭐ Top Candidate
+                  </div>
+                )}
 
-      <h2>Results ({filteredResults.length})</h2>
+                <h3>{candidate.name}</h3>
 
-      {/* CARDS */}
-      <div style={{ display: "flex", flexWrap: "wrap", gap: "20px" }}>
-        {filteredResults.length > 0 ? (
-          filteredResults.map((candidate, index) => (
-            <div
-              key={index}
-              onClick={() => {
-                setSelectedCandidate(candidate);
-                setEngagement(null);
-              }}
-              style={{
-                cursor: "pointer",
-                width: "300px",
-                border: "1px solid #ddd",
-                borderRadius: "12px",
-                padding: "15px",
-                boxShadow: "0 4px 12px rgba(0,0,0,0.1)",
-                backgroundColor: "#fff"
-              }}
-            >
-              {index === 0 && (
-                <div style={{ color: "gold", fontWeight: "bold" }}>
-                  ⭐ Top Candidate
+                <div className="score">
+                  <span>Match Score</span>
+
+                  <strong style={{ color: getColor(candidate.matchScore) }}>
+                    {candidate.matchScore}
+                  </strong>
                 </div>
-              )}
 
-              <h3>{candidate.name}</h3>
+                <div className="progress-background">
+                  <div
+                    className="progress-bar"
+                    style={{
+                      width: `${Math.min(
+                        candidate.matchScore ?? 0,
+                        100
+                      )}%`,
+                      backgroundColor: getColor(candidate.matchScore),
+                    }}
+                  />
+                </div>
 
-              <p>
-                Match Score:{" "}
-                <b style={{ color: getColor(candidate.matchScore) }}>
-                  {candidate.matchScore ?? 0}
-                </b>
-              </p>
+                <p>
+                  <strong>Skills:</strong>{" "}
+                  {candidate.matchedSkills?.length > 0
+                    ? candidate.matchedSkills.join(", ")
+                    : "N/A"}
+                </p>
 
-              <p>
-                Skills:{" "}
-                {(candidate.matchedSkills || []).join(", ") || "N/A"}
-              </p>
+                <p>
+                  <strong>Interest Score:</strong>{" "}
+                  {candidate.interestScore}
+                </p>
 
-              <p style={{ fontStyle: "italic", color: "#555" }}>
-                {candidate.reason}
-              </p>
+                <p>
+                  <strong>Final Score:</strong>{" "}
+                  {candidate.finalScore}
+                </p>
 
-              <p>Interest Score: {candidate.interestScore}</p>
+                <p>
+                  <strong>Reason:</strong>{" "}
+                  {candidate.reason}
+                </p>
 
-              <p>
-                Status:{" "}
                 <span
+                  className="status"
                   style={{
-                    color:
-                      candidate.response === "Interested"
-                        ? "green"
-                        : "orange",
-                    fontWeight: "bold"
+                    backgroundColor:
+                      candidate.response === "Highly Interested"
+                        ? "#dcfce7"
+                        : candidate.response === "Interested"
+                        ? "#dbeafe"
+                        : candidate.response === "Under Review"
+                        ? "#fef3c7"
+                        : "#fee2e2",
                   }}
                 >
                   {candidate.response}
                 </span>
-              </p>
 
-              <div style={{ height: "8px", background: "#eee", borderRadius: "5px" }}>
-                <div
-                  style={{
-                    width: `${candidate.matchScore ?? 0}%`,
-                    height: "100%",
-                    background: getColor(candidate.matchScore),
-                    borderRadius: "5px"
+                <button
+                  className="view-button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setSelectedCandidate(candidate);
+                    setEngagement(null);
                   }}
-                />
+                >
+                  View Candidate
+                </button>
               </div>
-            </div>
-          ))
-        ) : (
-          <p>
-            {loading
-              ? "Loading..."
-              : "No matching candidates. Try different job description."}
-          </p>
-        )}
-      </div>
+            ))}
+          </div>
 
-      {/* MODAL */}
+          {filteredResults.length === 0 && (
+            <p className="no-results">
+              No candidates match your current filters.
+            </p>
+          )}
+        </section>
+      )}
+
+      {/* INITIAL MESSAGE */}
+      {results.length === 0 &&
+        !smartResults &&
+        !loading && (
+          <section className="empty-section">
+            <h2> Ready to find talent?</h2>
+            <p>
+              Enter a job description above and use{" "}
+              <strong>Find Candidates</strong> or{" "}
+              <strong>Smart Match</strong>.
+            </p>
+          </section>
+        )}
+
+      {/* CANDIDATE MODAL */}
       {selectedCandidate && (
         <div
+          className="modal-overlay"
           onClick={() => setSelectedCandidate(null)}
-          style={{
-            position: "fixed",
-            top: 0,
-            left: 0,
-            width: "100%",
-            height: "100%",
-            backgroundColor: "rgba(0,0,0,0.5)",
-            display: "flex",
-            justifyContent: "center",
-            alignItems: "center"
-          }}
         >
           <div
+            className="modal"
             onClick={(e) => e.stopPropagation()}
-            style={{
-              background: "#fff",
-              padding: "25px",
-              borderRadius: "10px",
-              width: "400px"
-            }}
           >
-            <h2>{selectedCandidate.name}</h2>
-
-            <p><b>Match Score:</b> {selectedCandidate.matchScore}</p>
-            <p><b>Reason:</b> {selectedCandidate.reason}</p>
-
-            {/*  ENGAGE BUTTON */}
-            <button onClick={() => engageCandidate(selectedCandidate)}>
-              Engage Candidate
+            <button
+              className="close-button"
+              onClick={() => setSelectedCandidate(null)}
+            >
+              ×
             </button>
 
-            {/*  SHOW AI RESPONSE */}
+            <h2>👤 {selectedCandidate.name}</h2>
+
+            <div className="modal-score">
+              <span>Match Score</span>
+              <strong
+                style={{
+                  color: getColor(selectedCandidate.matchScore),
+                }}
+              >
+                {selectedCandidate.matchScore}
+              </strong>
+            </div>
+
+            <p>
+              <strong>Matched Skills:</strong>{" "}
+              {selectedCandidate.matchedSkills?.join(", ") || "N/A"}
+            </p>
+
+            <p>
+              <strong>Reason:</strong>{" "}
+              {selectedCandidate.reason}
+            </p>
+
+            <p>
+              <strong>Interest Score:</strong>{" "}
+              {selectedCandidate.interestScore}
+            </p>
+
+            <p>
+              <strong>Final Score:</strong>{" "}
+              {selectedCandidate.finalScore}
+            </p>
+
+            <p>
+              <strong>Status:</strong>{" "}
+              {selectedCandidate.response}
+            </p>
+
+            <hr />
+
+            <button
+              className="engage-button"
+              onClick={() => engageCandidate(selectedCandidate)}
+              disabled={engageLoading}
+            >
+              {engageLoading
+                ? " Generating Response..."
+                : " Engage Candidate"}
+            </button>
+
+            {/* ENGAGEMENT RESPONSE */}
             {engagement && (
-              <div style={{ marginTop: "15px" }}>
-                <p><b>AI Response:</b> {engagement.aiResponse}</p>
-                <p><b>Interest Score:</b> {engagement.interestScore}</p>
+              <div className="engagement-box">
+                {engagement.error ? (
+                  <p className="error-message">
+                    {engagement.error}
+                  </p>
+                ) : (
+                  <>
+                    <h3> AI Candidate Response</h3>
+
+                    <p>
+                      {engagement.aiResponse}
+                    </p>
+
+                    <div className="engagement-stats">
+                      <span>
+                        Interest:{" "}
+                        <strong>
+                          {engagement.interestScore}
+                        </strong>
+                      </span>
+
+                      <span>
+                        Final Score:{" "}
+                        <strong>
+                          {engagement.finalScore}
+                        </strong>
+                      </span>
+                    </div>
+                  </>
+                )}
               </div>
             )}
-
-            <br />
-
-            <button onClick={() => setSelectedCandidate(null)}>
-              Close
-            </button>
           </div>
         </div>
       )}
