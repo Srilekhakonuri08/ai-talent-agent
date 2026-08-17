@@ -1,24 +1,42 @@
 # 🤖 AI Talent Scouting & Engagement Agent
 
-An AI-powered recruitment assistant that intelligently matches candidates with job descriptions, explains why candidates match, and simulates candidate engagement.
+An AI-powered recruitment assistant that intelligently matches candidates with job descriptions, explains why candidates match, ranks candidates, and simulates AI-powered candidate engagement.
 
 ---
 
-## 🚀 Overview
+## 🚀 Live Demo
+
+🌐 **Live Application:** https://ai-talent-agent-frontend.onrender.com
+
+⚡ **Backend API:**  
+https://ai-talent-agent-2bgt.onrender.com
+
+📚 **API Documentation:**  
+https://ai-talent-agent-2bgt.onrender.com/docs
+
+> The first request may take some time because the backend is hosted on a free Render instance and can spin down after inactivity.
+
+---
+
+## 📌 Overview
 
 AI Talent Scouting & Engagement Agent helps recruiters quickly identify the best candidates for a job description using AI-based semantic matching.
 
-The application can:
+The application analyzes a job description, identifies required skills and experience, compares it with candidate profiles, and produces explainable candidate recommendations.
+
+### The application can:
 
 - Parse job descriptions
 - Identify required skills and experience
-- Match candidates using semantic AI
+- Match candidates using semantic similarity
 - Calculate candidate match scores
 - Identify matched skills
 - Explain candidate matching reasons
-- Simulate candidate engagement
-- Rank candidates based on their scores
-- Provide Smart Match results
+- Rank candidates based on scores
+- Filter and sort candidates
+- Identify candidate interest levels
+- Generate candidate engagement responses
+- Provide Smart Match recommendations
 
 ---
 
@@ -26,11 +44,11 @@ The application can:
 
 ### 🔍 Find Candidates
 
-Enter a job description and the system analyzes all available candidates.
+Recruiters can enter a job description and find the most suitable candidates.
 
-It provides:
+The system provides:
 
-- Candidate name
+- Candidate Name
 - Match Score
 - Matched Skills
 - Match Reason
@@ -38,22 +56,61 @@ It provides:
 - Final Score
 - Candidate Response Status
 
-### 🤝 Candidate Engagement
-
-The engagement API analyzes the candidate against the job description and generates an AI-style response based on the match.
+---
 
 ### 🧠 Smart Match
 
-Smart Match uses semantic similarity to identify the most suitable candidates for a job description.
+Smart Match uses semantic similarity to identify candidates whose experience and skills are most relevant to the job description.
+
+It provides:
+
+- Parsed job description
+- Required experience
+- Required skills
+- Candidate ranking
+- Match score
+- Matched skills
+- Candidate summary
+
+---
+
+### 🤝 Candidate Engagement
+
+The Candidate Engagement feature analyzes the selected candidate against the job description and generates an AI-style candidate response.
+
+It provides:
+
+- AI-generated candidate response
+- Interest Score
+- Final Score
+- Engagement result
+
+---
 
 ### 📊 Explainable Results
 
-The system provides:
+The system doesn't only provide a score.
+
+It also explains why a candidate matches the job by providing:
 
 - Matched skills
 - Match score
-- Reason for the match
+- Matching reason
 - Candidate summary
+- Interest score
+- Final score
+
+---
+
+### 🎯 Filtering & Sorting
+
+Recruiters can easily refine candidate results using:
+
+- Minimum Match Score
+- Interested Candidates Only
+- High-to-Low sorting
+- Low-to-High sorting
+- Reset Filters
 
 ---
 
@@ -64,13 +121,15 @@ The system provides:
 - React.js
 - JavaScript
 - CSS
-- Axios / Fetch API
+- Fetch API
+- HTML
 
 ### Backend
 
 - Python
 - FastAPI
 - Uvicorn
+- REST APIs
 
 ### AI / Machine Learning
 
@@ -78,28 +137,42 @@ The system provides:
 - `all-MiniLM-L6-v2`
 - PyTorch
 - Semantic Similarity
+- NLP-based matching
+
+### Deployment
+
+- Render
+- GitHub
 
 ---
 
-## 📁 Project Structure
+## 🏗️ Application Architecture
 
 ```text
-ai-talent-agent/
-│
-├── backend/
-│   ├── main.py
-│   ├── candidates.json
-│   ├── requirements.txt
-│   └── venv/
-│
-├── frontend/
-│   ├── public/
-│   ├── src/
-│   │   ├── App.js
-│   │   ├── App.css
-│   │   └── index.js
-│   ├── package.json
-│   └── package-lock.json
-│
-├── .gitignore
-└── README.md
+                    ┌──────────────────────┐
+                    │      Recruiter       │
+                    └──────────┬───────────┘
+                               │
+                               ▼
+                    ┌──────────────────────┐
+                    │    React Frontend    │
+                    │       Render         │
+                    └──────────┬───────────┘
+                               │
+                    REST API Requests
+                               │
+                               ▼
+                    ┌──────────────────────┐
+                    │    FastAPI Backend   │
+                    │       Render         │
+                    └──────────┬───────────┘
+                               │
+                 ┌─────────────┼─────────────┐
+                 │             │             │
+                 ▼             ▼             ▼
+          Candidate Data   NLP Matching   Engagement
+          candidates.json  Sentence       AI Response
+                           Transformers
+                               │
+                               ▼
+                         Match Results
