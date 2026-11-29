@@ -1,24 +1,24 @@
-# 🤖 AI Talent Scouting & Engagement Agent
+AI Talent Scouting & Engagement Agent
 
 An AI-powered recruitment assistant that intelligently matches candidates with job descriptions, explains why candidates match, ranks candidates, and simulates AI-powered candidate engagement.
 
 ---
 
-## 🚀 Live Demo
+##  Live Demo
 
-🌐 **Live Application:** https://ai-talent-agent-frontend.onrender.com
+ **Live Application:** https://ai-talent-agent-frontend.onrender.com
 
-⚡ **Backend API:**  
+**Backend API:**  
 https://ai-talent-agent-2bgt.onrender.com
 
-📚 **API Documentation:**  
+**API Documentation:**  
 https://ai-talent-agent-2bgt.onrender.com/docs
 
 > The first request may take some time because the backend is hosted on a free Render instance and can spin down after inactivity.
 
 ---
 
-## 📌 Overview
+##  Overview
 
 AI Talent Scouting & Engagement Agent helps recruiters quickly identify the best candidates for a job description using AI-based semantic matching.
 
@@ -40,9 +40,9 @@ The application analyzes a job description, identifies required skills and exper
 
 ---
 
-## ✨ Features
+##  Features
 
-### 🔍 Find Candidates
+###  Find Candidates
 
 Recruiters can enter a job description and find the most suitable candidates.
 
@@ -58,7 +58,7 @@ The system provides:
 
 ---
 
-### 🧠 Smart Match
+###  Smart Match
 
 Smart Match uses semantic similarity to identify candidates whose experience and skills are most relevant to the job description.
 
@@ -74,7 +74,7 @@ It provides:
 
 ---
 
-### 🤝 Candidate Engagement
+###  Candidate Engagement
 
 The Candidate Engagement feature analyzes the selected candidate against the job description and generates an AI-style candidate response.
 
@@ -87,7 +87,7 @@ It provides:
 
 ---
 
-### 📊 Explainable Results
+###  Explainable Results
 
 The system doesn't only provide a score.
 
@@ -102,7 +102,7 @@ It also explains why a candidate matches the job by providing:
 
 ---
 
-### 🎯 Filtering & Sorting
+### Filtering & Sorting
 
 Recruiters can easily refine candidate results using:
 
@@ -114,7 +114,7 @@ Recruiters can easily refine candidate results using:
 
 ---
 
-## 🛠️ Tech Stack
+##  Tech Stack
 
 ### Frontend
 
@@ -146,7 +146,7 @@ Recruiters can easily refine candidate results using:
 
 ---
 
-## 🏗️ Application Architecture
+##  Application Architecture
 
 ```text
                     ┌──────────────────────┐
